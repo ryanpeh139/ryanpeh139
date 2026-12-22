@@ -1,0 +1,137 @@
+{
+const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)],root=document.documentElement;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,mouse=matchMedia('(hover:hover) and (pointer:fine)').matches;
+
+// ---- Liquid glass. Chromium can bend the backdrop with an SVG filter; other browsers keep the CSS blur.
+const bends=!!navigator.userAgentData?.brands.some(b=>b.brand==='Chromium');
+const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');
+svg.setAttribute('width',0);svg.setAttribute('height',0);svg.setAttribute('aria-hidden','true');svg.style.position='absolute';document.body.append(svg);
+let ids=0;
+// Red and green say how far each pixel is pushed: nothing in the middle, strongly at the rim.
+function rim(w,h,r,edge){
+  const s=Math.min(1,420/Math.max(w,h)),W=Math.max(2,Math.round(w*s)),H=Math.max(2,Math.round(h*s)),c=document.createElement('canvas');c.width=W;c.height=H;
+  const g=c.getContext('2d'),d=g.createImageData(W,H),hw=w/2,hh=h/2;r=Math.min(r,hw,hh);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const px=(x+.5)/s-hw,py=(y+.5)/s-hh,qx=Math.abs(px)-hw+r,qy=Math.abs(py)-hh+r,l=Math.hypot(Math.max(qx,0),Math.max(qy,0)),gap=r-l-Math.min(Math.max(qx,qy),0);
+    let nx=0,ny=0;if(l>0){nx=Math.max(qx,0)/l;ny=Math.max(qy,0)/l}else if(qx>qy)nx=1;else ny=1;
+    const k=Math.max(0,1-Math.max(gap,0)/edge),f=k*k*k,i=(y*W+x)*4;
+    d.data[i]=128-Math.sign(px)*nx*f*127;d.data[i+1]=128-Math.sign(py)*ny*f*127;d.data[i+2]=128;d.data[i+3]=255}
+  g.putImageData(d,0,0);return c.toDataURL()}
+function bend(el,{edge=26,push=60,blur=6,fringe=false}={}){
+  if(!bends||!el)return;
+  const f=document.createElementNS(NS,'filter');f.id='g'+ids++;svg.append(f);
+  for(const [k,v] of Object.entries({x:0,y:0,width:1,height:1,'color-interpolation-filters':'sRGB'}))f.setAttribute(k,v);
+  const shift=(s,r)=>`<feDisplacementMap in="SourceGraphic" in2="m" scale="${s}" xChannelSelector="R" yChannelSelector="G" result="${r}"/>`,only=(a,m,b)=>`<feColorMatrix in="${a}" values="${m}" result="${b}"/>`;
+  const make=()=>{const w=el.offsetWidth,h=el.offsetHeight;if(!w||!h)return;
+    f.innerHTML=`<feImage href="${rim(w,h,parseFloat(getComputedStyle(el).borderTopLeftRadius)||0,edge)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/>`+(fringe
+      ?shift(push,'a')+only('a','1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0','r')+shift(push*.97,'b')+only('b','0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0','g')+shift(push*.94,'c')+only('c','0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0','u')+'<feBlend in="r" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="u" mode="screen"/>'
+      :shift(push,'a'))};
+  make();el.style.setProperty('--bend',(blur?`blur(${blur}px) `:'')+`url(#${f.id})`);
+  let n;const ro=new ResizeObserver(()=>{clearTimeout(n);n=setTimeout(make,120)});ro.observe(el)}
+
+// ---- Color fields, drawn with Two.js: water, fire and storm.
+const inks={
+  water:[['#0b5c94','#073a61'],['#2fa8e6','#0f6fb0'],['#8fd8f5','#2b95d2'],['#0e6aa6','#0a3f6a'],['#f0763a','#b93a10']],
+  fire:[['#a52c0a','#6d1804'],['#f4702c','#c23d0c'],['#ffb27a','#ec6424'],['#c4420f','#7d1f05'],['#2b86bd','#0e4a75']],
+  storm:[['#34454f','#1d2a33'],['#7d95a6','#475c6b'],['#bccbd5','#7a92a3'],['#3f5361','#22313b'],['#2f9bd8','#125e90']],
+  hero:[['#0a4a7a','#052a47'],['#1e8bd0','#0a4f86'],['#7fd0f2','#2089c8'],['#f26a2b','#a8310a'],['#ffb584','#ee6524'],['#0c5e98','#063a62']]};
+function field(el,name){
+  const box=document.createElement('div'),hero=name==='hero',N=9,tall=el.matches('.open')?1:1.24;box.className=tall>1?'field drift':'field';box.setAttribute('aria-hidden','true');el.prepend(box);
+  const two=new Two({type:Two.Types.canvas,width:el.clientWidth,height:Math.round(el.clientHeight*tall),ratio:1}).appendTo(box),g=two.makeGroup();
+  const bands=inks[name].map(([a,b],i,all)=>{
+    const v=Array.from({length:N*2},()=>new Two.Anchor(0,0)),p=new Two.Path(v,true,true),lg=new Two.LinearGradient(0,-1,0,1,[new Two.Stop(0,a),new Two.Stop(1,b)]);
+    lg.units='userSpaceOnUse';p.noStroke();p.fill=lg;g.add(p);return {p,lg,i,u:i/(all.length-1)}});
+  const draw=t=>{
+    const w=two.width,h=two.height,L=Math.hypot(w,h)*1.35,T=Math.min(w,h*1.4)*(hero?.3:.34);
+    g.translation.set(w*(hero?(w>860?.76:.62):.55),h*.5);g.rotation=hero?-.62:-.5;
+    for(const {p,lg,i,u} of bands){
+      const c=(u-.5)*T*3.1,th=T*(.5+.16*Math.sin(i*2.1)),v=p.vertices;
+      for(let k=0;k<N;k++){const s=k/(N-1),x=(s-.5)*L,y=c+T*.42*Math.sin(s*5+i*1.35+t*.32)+T*.2*Math.sin(s*9-i+t*.21),m=th*(.75+.45*Math.sin(s*4+i*2+t*.27));v[k].set(x,y-m);v[N*2-1-k].set(x,y+m)}
+      lg.left.set(0,c-th*1.2);lg.right.set(0,c+th*1.5)}
+    two.update()};
+  let t=name.length*3;
+  const ro=new ResizeObserver(()=>{two.width=el.clientWidth;two.height=Math.round(el.clientHeight*tall);two.renderer.setSize(two.width,two.height,two.ratio);draw(t)});ro.observe(el);draw(t);
+  return {el,canvas:box.querySelector('canvas'),draw:x=>draw(t=x)}}
+// Only the opening keeps redrawing. The others are drawn once, shortly before they scroll in, and then just slide.
+let top;
+if(window.Two){
+  const paint=e=>{try{return field(e,e.dataset.field)}catch(x){console.warn('Color field fell back to CSS',x)}};
+  top=paint($('.open'));
+  const near=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){near.unobserve(e.target);const f=paint(e.target);
+    if(f&&!calm&&window.Motion)Motion.scroll(Motion.animate(f.canvas,{y:['-9%','9%']},{ease:'linear'}),{target:f.el,offset:['start end','end start']})}},{rootMargin:'700px 0px'});
+  $$('[data-field]:not(.open)').forEach(e=>near.observe(e))}
+
+$$('.say').forEach(e=>bend(e,{edge:26,push:80,blur:8}));
+$$('.btn.glass').forEach(e=>bend(e,{edge:18,push:46,blur:3}));
+bend($('.dock'),{edge:18,push:50,blur:8});
+
+// ---- Navigation: a glass pill springs to the section you are in.
+const links=$$('.dock nav a'),pill=$('.pill'),lively=!calm&&window.Motion;let here;
+const go=a=>{if(a===here)return;here=a;
+  links.forEach(l=>l===a?l.setAttribute('aria-current','true'):l.removeAttribute('aria-current'));
+  if(lively)Motion.animate(pill,a?{x:a.offsetLeft,width:a.offsetWidth,opacity:1}:{opacity:0},{type:'spring',stiffness:380,damping:30});
+  else Object.assign(pill.style,a?{transform:`translateX(${a.offsetLeft}px)`,width:a.offsetWidth+'px',opacity:1}:{opacity:0})};
+const spots=links.map(a=>[$(a.hash),a]);
+const where=()=>{let a=null;for(const [s,l] of spots)if(s.getBoundingClientRect().top<=innerHeight*.4)a=l;if(scrollY+innerHeight>=root.scrollHeight-4)a=links.at(-1);go(a)};
+addEventListener('scroll',where,{passive:true});where();
+
+// ---- Copy the address shown on the page.
+$('#copy').addEventListener('click',async e=>{const b=e.currentTarget;
+  try{await navigator.clipboard.writeText($('.mail').textContent);b.textContent=$('#said').textContent='Copied'}
+  catch{getSelection().selectAllChildren($('.mail'));b.textContent=$('#said').textContent='Selected, now copy'}
+  setTimeout(()=>{b.textContent='Copy email';$('#said').textContent=''},2000)});
+
+if(!calm&&window.anime&&window.Motion&&window.Ola){
+  // ---- Opening, with anime.js.
+  const {createTimeline,stagger,splitText}=anime,h1=$('h1');
+  // A slow connection has already shown the page by now, so leave it alone.
+  if(root.classList.contains('hold')){const split=splitText(h1,{words:{wrap:'clip'}}),words=split.words;
+  createTimeline({defaults:{ease:'outQuint',duration:1200},onComplete:()=>split.revert()})
+    .add(words,{translateY:['105%','0%'],delay:stagger(45)},0)
+    .add('.lead',{translateY:[24,0],opacity:[0,1]},380)
+    .add('.desk',{translateY:[120,0],duration:1500},260)
+    .add('.phonebox',{translateY:[260,0],duration:1700},420)}
+  root.classList.remove('hold');
+
+  // ---- Glass lens: Ola eases it after the pointer; left alone, it drifts.
+  const lens=$('.lens'),hero=$('.open');lens.hidden=false;bend(lens,{edge:64,push:78,blur:0,fringe:true});
+  const at=Ola({x:hero.clientWidth*.7,y:hero.clientHeight*.2},700);let held=-1e4;
+  if(mouse)hero.addEventListener('pointermove',e=>{const r=hero.getBoundingClientRect();held=performance.now();at.set({x:e.clientX-r.left,y:e.clientY-r.top},420)});
+
+  // ---- One clock for everything that keeps moving, only while it is on screen.
+  let paused=false,seen=true,t=12,last=0,next=0,drawn=0,begun=0,count=0,flow=true;
+  const tick=now=>{requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1e3);last=now;if(paused||!seen)return;
+    t+=dt;
+    // If this device can't keep up in the first few seconds, hold the ribbons still.
+    if(flow&&count<90&&performance.now()>2600&&!document.hidden){begun||=now;if(++count===90&&(now-begun)/89>30)flow=false}
+    if(flow&&now-drawn>31){drawn=now;top?.draw(t)}
+    if(now-held>2600&&now>next){next=now+900;const w=hero.clientWidth,wide=w>860;
+      at.set({x:w*(wide?.78:.88)+Math.sin(t*.7)*w*(wide?.08:.03),y:(wide?innerHeight*.38:h1.offsetTop+h1.offsetHeight-54)+Math.cos(t*.9)*(wide?60:12)},2400)}
+    const s=lens.offsetWidth/2;lens.style.transform=`translate(${at.x-s}px,${at.y-s}px)`};
+  requestAnimationFrame(tick);
+  const eye=new IntersectionObserver(e=>seen=e[0].isIntersecting);eye.observe(hero);
+  const b=$('#motion');b.hidden=false;bend(b,{edge:18,push:46,blur:3});
+  b.addEventListener('click',()=>{paused=!paused;b.classList.toggle('off',paused);b.title=paused?'Play motion':'Pause motion';b.setAttribute('aria-label',b.title);if(paused)$$('video[data-auto]').forEach(v=>v.pause())});
+
+  // ---- Scrolling, with Motion: the glass lifts into place.
+  Motion.scroll(Motion.animate('.phone',{y:[0,-56]},{ease:'linear'}),{target:$('.stage'),offset:['start start','end start']});
+  for(const p of $$('.plane'))Motion.inView(p,()=>{if(paused)return;
+    Motion.animate(p.querySelector('.frame'),{y:[60,0]},{type:'spring',stiffness:90,damping:18});
+    Motion.animate(p.querySelector('.say'),{y:[90,0]},{type:'spring',stiffness:80,damping:16,delay:.08})},{amount:.12});
+  for(const x of $$('.btn'))Motion.hover(x,()=>{Motion.animate(x,{scale:1.05},{type:'spring',stiffness:420,damping:14});return()=>Motion.animate(x,{scale:1},{type:'spring',stiffness:420,damping:18})});
+
+  // ---- Small projects: a glass preview follows the pointer.
+  if(mouse){
+    const k=$('.peek'),pic=k.querySelector('img'),pos=Ola({x:0,y:0},260);let on=false,off;bend(k,{edge:22,push:60,blur:4});
+    const move=()=>{if(!on)return;k.style.left=pos.x+'px';k.style.top=pos.y+'px';requestAnimationFrame(move)};
+    const set=e=>pos.set({x:Math.min(e.clientX+28,innerWidth-k.offsetWidth-16),y:e.clientY-k.offsetHeight-56>84?e.clientY-k.offsetHeight-56:e.clientY+56});
+    for(const im of $$('.list img')){
+      im.addEventListener('pointerenter',e=>{clearTimeout(off);k.style.visibility='visible';pic.src=im.src;pic.style.objectPosition=im.style.objectPosition;set(e);if(!on){on=true;move()}Motion.animate(k,{opacity:1,scale:[.92,1]},{type:'spring',stiffness:320,damping:24})});
+      im.addEventListener('pointermove',set);
+      im.addEventListener('pointerleave',()=>{Motion.animate(k,{opacity:0},{duration:.18});off=setTimeout(()=>{on=false;k.style.visibility='hidden'},250)})}}
+
+  // ---- Demos play silently while on screen.
+  if(!navigator.connection?.saveData){const film=new IntersectionObserver(es=>{for(const {target:v,isIntersecting:i} of es)i&&!paused?v.play().catch(()=>{}):v.pause()},{threshold:.55});$$('video[data-auto]').forEach(v=>film.observe(v))}
+}
+root.classList.remove('hold');
+}
