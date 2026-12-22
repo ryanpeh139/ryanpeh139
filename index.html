@@ -67,7 +67,7 @@
   <h2>Smaller projects</h2>
   <ul class="list">
     <li><img loading="lazy" src="assets/web/pcc-map-780.webp" width="1200" height="750" alt=""><h3>PCC Course Map</h3><p>197 golf courses on an interactive 3D map</p><p class="end"><a href="https://pccweb-flax.vercel.app" rel="noopener">Open the map</a></p></li>
-    <li><img loading="lazy" src="assets/web/country-trail-780.webp" width="780" height="700" alt=""><h3>Country Trail</h3><p>A browser game from Duluth to the Pacific, in the spirit of The Oregon Trail</p><p class="end"><a href="https://country-trail.vercel.app" rel="noopener">Play it</a></p></li>
+    <li><img loading="lazy" src="assets/web/country-trail-780.webp" width="780" height="700" alt=""><h3>Country Trail</h3><p>A browser game from Duluth to the Pacific, in the spirit of The Oregon Trail</p><p class="end"><a id="play" href="https://country-trail.vercel.app" rel="noopener">Play it</a></p></li>
     <li><img loading="lazy" src="assets/web/adsight-780.webp" width="1200" height="750" alt=""><h3>Adsight</h3><p>Plain-English website audits and Google Ads reviews for small businesses</p><p class="end">TypeScript</p></li>
     <li><img loading="lazy" src="assets/web/resaleradar-780.webp" width="1200" height="750" alt=""><h3>ResaleRadar</h3><p>Spots underpriced local listings and sends an alert</p><p class="end">Python</p></li>
     <li><img loading="lazy" src="assets/web/atlas-780.webp" width="1200" height="1083" alt="" style="object-position:center 62%"><h3>Atlas</h3><p>A round desk voice assistant with an Android companion app</p><p class="end">Kotlin, ESP32</p></li>
@@ -96,6 +96,10 @@
   <div class="go"><button class="btn solid" id="copy" type="button">Copy email</button><a class="btn glass" href="assets/Ryan-Pehrson-Resume.pdf" download>Download resume</a><a class="btn glass" href="https://www.linkedin.com/in/ryan-pehrson-828ab1197" rel="noopener">LinkedIn</a><a class="btn glass" href="https://github.com/ryanpeh139" rel="noopener">GitHub</a></div><span class="sr" role="status" id="said"></span>
 </div></footer>
 <div class="peek glass" aria-hidden="true"><img alt=""></div>
+<dialog class="game" id="game" aria-labelledby="game-h">
+  <div class="bar"><h2 id="game-h">Country Trail</h2><a href="https://country-trail.vercel.app" target="_blank" rel="noopener">Full page</a><button type="button" id="shut" aria-label="Close the game"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+  <div class="cab"><p role="status">Loading the game</p></div>
+</dialog>
 
 <!-- Open source, all MIT: anime.js (opening), Motion (springs and scroll), Two.js (color fields), Ola (glass lens). See assets/vendor/LICENSES.txt -->
 <script src="assets/vendor/anime.umd.min.js"></script>

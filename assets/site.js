@@ -61,9 +61,9 @@ if(window.Two){
     if(f&&!calm&&window.Motion)Motion.scroll(Motion.animate(f.canvas,{y:['-9%','9%']},{ease:'linear'}),{target:f.el,offset:['start end','end start']})}},{rootMargin:'700px 0px'});
   $$('[data-field]:not(.open)').forEach(e=>near.observe(e))}
 
-$$('.say').forEach(e=>bend(e,{edge:26,push:80,blur:8}));
+$$('.say').forEach(e=>bend(e,{edge:22,push:64,blur:4}));
 $$('.btn.glass').forEach(e=>bend(e,{edge:18,push:46,blur:3}));
-bend($('.dock'),{edge:18,push:50,blur:8});
+bend($('.dock'),{edge:18,push:50,blur:6});
 
 // ---- Navigation: a glass pill springs to the section you are in.
 const links=$$('.dock nav a'),pill=$('.pill'),lively=!calm&&window.Motion;let here;
@@ -74,6 +74,16 @@ const go=a=>{if(a===here)return;here=a;
 const spots=links.map(a=>[$(a.hash),a]);
 const where=()=>{let a=null;for(const [s,l] of spots)if(s.getBoundingClientRect().top<=innerHeight*.4)a=l;if(scrollY+innerHeight>=root.scrollHeight-4)a=links.at(-1);go(a)};
 addEventListener('scroll',where,{passive:true});where();
+
+// ---- Country Trail opens in a pop-out. It loads on click and goes away on close, which also stops its sound.
+const game=$('#game'),cab=$('.cab');
+$('#play').addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||!game.showModal)return;e.preventDefault();
+  const f=document.createElement('iframe');f.title='Country Trail game';f.allow='autoplay; fullscreen';
+  f.addEventListener('load',()=>{$('.cab p').hidden=true;f.focus()});f.src=e.currentTarget.href;cab.append(f);game.showModal();
+  $$('video').forEach(v=>v.pause())});
+$('#shut').addEventListener('click',()=>game.close());
+game.addEventListener('click',e=>{if(e.target===game)game.close()});
+game.addEventListener('close',()=>{cab.replaceChildren($('.cab p'));$('.cab p').hidden=false});
 
 // ---- Copy the address shown on the page.
 $('#copy').addEventListener('click',async e=>{const b=e.currentTarget;
@@ -100,7 +110,7 @@ if(!calm&&window.anime&&window.Motion&&window.Ola){
 
   // ---- One clock for everything that keeps moving, only while it is on screen.
   let paused=false,seen=true,t=12,last=0,next=0,drawn=0,begun=0,count=0,flow=true;
-  const tick=now=>{requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1e3);last=now;if(paused||!seen)return;
+  const tick=now=>{requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1e3);last=now;if(paused||!seen||game.open)return;
     t+=dt;
     // If this device can't keep up in the first few seconds, hold the ribbons still.
     if(flow&&count<90&&performance.now()>2600&&!document.hidden){begun||=now;if(++count===90&&(now-begun)/89>30)flow=false}
