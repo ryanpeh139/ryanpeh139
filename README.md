@@ -2,7 +2,7 @@
 
 Rebuild Manager at SERVPRO in northern Minnesota. I write Xactimate scopes and run reconstruction on fire, water and storm losses, and I build the software my crews and office use.
 
-Most of my repositories are private because working businesses use them. Below is what is in them, with screenshots of each app running. Customer details in the screenshots are placeholders or blurred.
+Most of these projects are still in development, and most of the repositories are private. Below is what is in them, with screenshots of each app running. Customer details in the screenshots are placeholders or blurred.
 
 **Stack:** Kotlin/Android · C#/ASP.NET Core · TypeScript/React · Python · Rust · SQLite · Supabase/Postgres<br>
 **Daily tools:** Claude Code · Cursor · Codex · OpenCode
