@@ -6,7 +6,7 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,mouse=matchMedi
 const bends=!!navigator.userAgentData?.brands.some(b=>b.brand==='Chromium');
 const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');
 svg.setAttribute('width',0);svg.setAttribute('height',0);svg.setAttribute('aria-hidden','true');svg.style.position='absolute';document.body.append(svg);
-let ids=0;
+let ids=0;const panes=[];
 // Red and green say how far each pixel is pushed: nothing in the middle, strongly at the rim.
 function rim(w,h,r,edge){
   const s=Math.min(1,420/Math.max(w,h)),W=Math.max(2,Math.round(w*s)),H=Math.max(2,Math.round(h*s)),c=document.createElement('canvas');c.width=W;c.height=H;
@@ -18,7 +18,7 @@ function rim(w,h,r,edge){
     d.data[i]=128-Math.sign(px)*nx*f*127;d.data[i+1]=128-Math.sign(py)*ny*f*127;d.data[i+2]=128;d.data[i+3]=255}
   g.putImageData(d,0,0);return c.toDataURL()}
 function bend(el,{edge=26,push=60,blur=6,fringe=false}={}){
-  if(!bends||!el)return;
+  if(!el)return;panes.push(el);panes.added?.(el);if(!bends)return;
   const f=document.createElementNS(NS,'filter');f.id='g'+ids++;svg.append(f);
   for(const [k,v] of Object.entries({x:0,y:0,width:1,height:1,'color-interpolation-filters':'sRGB'}))f.setAttribute(k,v);
   const shift=(s,r)=>`<feDisplacementMap in="SourceGraphic" in2="m" scale="${s}" xChannelSelector="R" yChannelSelector="G" result="${r}"/>`,only=(a,m,b)=>`<feColorMatrix in="${a}" values="${m}" result="${b}"/>`;
@@ -37,7 +37,7 @@ const inks={
   hero:[['#0a4a7a','#052a47'],['#1e8bd0','#0a4f86'],['#7fd0f2','#2089c8'],['#f26a2b','#a8310a'],['#ffb584','#ee6524'],['#0c5e98','#063a62']]};
 function field(el,name){
   const box=document.createElement('div'),hero=name==='hero',N=9,tall=el.matches('.open')?1:1.24;box.className=tall>1?'field drift':'field';box.setAttribute('aria-hidden','true');el.prepend(box);
-  const two=new Two({type:Two.Types.canvas,width:el.clientWidth,height:Math.round(el.clientHeight*tall),ratio:1}).appendTo(box),g=two.makeGroup();
+  const two=new Two({type:Two.Types.canvas,width:el.clientWidth,height:Math.round(el.clientHeight*tall),ratio:tall>1?Math.min(devicePixelRatio||1,2):1}).appendTo(box),g=two.makeGroup();
   const bands=inks[name].map(([a,b],i,all)=>{
     const v=Array.from({length:N*2},()=>new Two.Anchor(0,0)),p=new Two.Path(v,true,true),lg=new Two.LinearGradient(0,-1,0,1,[new Two.Stop(0,a),new Two.Stop(1,b)]);
     lg.units='userSpaceOnUse';p.noStroke();p.fill=lg;g.add(p);return {p,lg,i,u:i/(all.length-1)}});
@@ -50,15 +50,22 @@ function field(el,name){
       lg.left.set(0,c-th*1.2);lg.right.set(0,c+th*1.5)}
     two.update()};
   let t=name.length*3;
-  const ro=new ResizeObserver(()=>{two.width=el.clientWidth;two.height=Math.round(el.clientHeight*tall);two.renderer.setSize(two.width,two.height,two.ratio);draw(t)});ro.observe(el);draw(t);
-  return {el,canvas:box.querySelector('canvas'),draw:x=>draw(t=x)}}
+  // Off the opening, the drawing is swapped for a picture of itself, which costs nothing to keep under glass.
+  let slide,img,url;if(tall>1){slide=document.createElement('div');slide.className='slide';box.append(slide);slide.append(two.renderer.domElement)}
+  const still=()=>slide&&two.renderer.domElement.toBlob(b=>{if(!b)return;const n=new Image(),u=URL.createObjectURL(b);n.alt='';
+    n.onload=()=>{slide.replaceChildren(n);if(url)URL.revokeObjectURL(url);url=u;img=n};n.src=u},'image/webp',.92);
+  let wait,first=true;
+  const ro=new ResizeObserver(()=>{if(first){first=false;return}
+    const redo=()=>{two.width=el.clientWidth;two.height=Math.round(el.clientHeight*tall);two.renderer.setSize(two.width,two.height,two.ratio);draw(t);still()};
+    if(slide){clearTimeout(wait);wait=setTimeout(redo,200)}else redo()});ro.observe(el);draw(t);still();
+  return {el,slide,draw:x=>draw(t=x)}}
 // Only the opening keeps redrawing. The others are drawn once, shortly before they scroll in, and then just slide.
 let top;
 if(window.Two){
   const paint=e=>{try{return field(e,e.dataset.field)}catch(x){console.warn('Color field fell back to CSS',x)}};
   top=paint($('.open'));
   const near=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){near.unobserve(e.target);const f=paint(e.target);
-    if(f&&!calm&&window.Motion)Motion.scroll(Motion.animate(f.canvas,{y:['-9%','9%']},{ease:'linear'}),{target:f.el,offset:['start end','end start']})}},{rootMargin:'700px 0px'});
+    if(f&&!calm&&window.Motion)Motion.scroll(Motion.animate(f.slide,{y:['-9%','9%']},{ease:'linear'}),{target:f.el,offset:['start end','end start']})}},{rootMargin:'700px 0px'});
   $$('[data-field]:not(.open)').forEach(e=>near.observe(e))}
 
 $$('.say').forEach(e=>bend(e,{edge:22,push:64,blur:4}));
@@ -76,13 +83,12 @@ const where=()=>{let a=null;for(const [s,l] of spots)if(s.getBoundingClientRect(
 addEventListener('scroll',where,{passive:true});where();
 
 // ---- Country Trail opens in a pop-out. It loads on click and goes away on close, which also stops its sound.
-const game=$('#game'),cab=$('.cab');
+const game=$('#game'),cab=$('.cab'),pops=$$('.pop');
+for(const p of pops){p.querySelector('.shut').addEventListener('click',()=>p.close());p.addEventListener('click',e=>{if(e.target===p)p.close()})}
 $('#play').addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||!game.showModal)return;e.preventDefault();
   const f=document.createElement('iframe');f.title='Country Trail game';f.allow='autoplay; fullscreen';
   f.addEventListener('load',()=>{$('.cab p').hidden=true;f.focus()});f.src=e.currentTarget.href;cab.append(f);game.showModal();
   $$('video').forEach(v=>v.pause())});
-$('#shut').addEventListener('click',()=>game.close());
-game.addEventListener('click',e=>{if(e.target===game)game.close()});
 game.addEventListener('close',()=>{cab.replaceChildren($('.cab p'));$('.cab p').hidden=false});
 
 // ---- Copy the address shown on the page.
@@ -110,7 +116,7 @@ if(!calm&&window.anime&&window.Motion&&window.Ola){
 
   // ---- One clock for everything that keeps moving, only while it is on screen.
   let paused=false,seen=true,t=12,last=0,next=0,drawn=0,begun=0,count=0,flow=true;
-  const tick=now=>{requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1e3);last=now;if(paused||!seen||game.open)return;
+  const tick=now=>{requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1e3);last=now;if(paused||!seen||pops.some(p=>p.open))return;
     t+=dt;
     // If this device can't keep up in the first few seconds, hold the ribbons still.
     if(flow&&count<90&&performance.now()>2600&&!document.hidden){begun||=now;if(++count===90&&(now-begun)/89>30)flow=false}
@@ -144,4 +150,22 @@ if(!calm&&window.anime&&window.Motion&&window.Ola){
   if(!navigator.connection?.saveData){const film=new IntersectionObserver(es=>{for(const {target:v,isIntersecting:i} of es)i&&!paused?v.play().catch(()=>{}):v.pause()},{threshold:.55});$$('video[data-auto]').forEach(v=>film.observe(v))}
 }
 root.classList.remove('hold');
+
+// ---- Glass HQ draws the glass once the page has loaded. If the device can't keep up, the lighter glass above comes back.
+const memo={get(){try{return sessionStorage.getItem('glass')}catch{}},set(v){try{sessionStorage.setItem('glass',v)}catch{}}};
+async function upgrade(){
+  if(memo.get()==='light'||navigator.connection?.saveData||matchMedia('(prefers-reduced-transparency:reduce)').matches)return;
+  let glass;try{({glass}=await import('./vendor/liquid-glass/index.js'))}catch{return}
+  const on=new Map(),add=el=>{try{
+    on.set(el,glass(el,{radius:el.matches('.say,.peek')?parseFloat(getComputedStyle(el).borderTopLeftRadius)||24:'capsule',material:'clear',appearance:'dark',interactive:el.matches('.btn')}));el.classList.add('live')}catch(e){console.warn('Kept the lighter glass',e)}};
+  panes.forEach(add);panes.added=add;
+  if(memo.get()==='keep')return;
+  let last=0,sum=0,n=0,slow=0;
+  const watch=now=>{const d=now-last;last=now;
+    if(d>0&&d<400&&!document.hidden){sum+=d;n++;if(sum>800){slow=sum/n>26?slow+1:0;sum=n=0;
+      if(slow===2){panes.added=null;for(const [el,g] of on){g.remove();el.classList.remove('live')}memo.set('light');return}}}
+    requestAnimationFrame(watch)};
+  setTimeout(()=>requestAnimationFrame(t=>{last=t;requestAnimationFrame(watch)}),1200)}
+const start=()=>setTimeout(upgrade,calm?0:1800);
+if(document.readyState==='complete')start();else addEventListener('load',start);
 }

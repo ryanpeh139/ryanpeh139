@@ -23,7 +23,7 @@
 <a class="skip" href="#work">Skip to projects</a>
 <div class="dock glass"><a class="me" href="#top">Ryan Pehrson</a><nav aria-label="Main"><span class="pill" aria-hidden="true"></span><a href="#work">Work</a><a href="#experience">Experience</a><a href="#contact">Contact</a></nav></div>
 
-<header class="open" id="top" data-field="hero">
+<header class="open" id="top" data-field="hero"><div class="scrim"></div>
   <div class="wrap top-copy">
     <h1>I manage insurance rebuilds and build the software that runs them.</h1>
     <div class="lead"><p>Rebuild manager at SERVPRO in northern Minnesota. These are the tools I’ve made for crews, estimators and offices, and a few for myself.</p><div class="go"><a class="btn solid" href="#contact">Get in touch</a><a class="btn glass" href="assets/Ryan-Pehrson-Resume.pdf" download aria-label="Download resume"><span class="wide">Download resume</span><span class="slim">Resume</span></a><button class="btn glass" id="motion" type="button" aria-label="Pause motion" title="Pause motion" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="ps" d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path class="pl" d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button></div></div>
@@ -37,7 +37,7 @@
   <h2 class="sr" id="work-h">Work</h2>
   <article class="job plane" id="scopevoice" data-field="water">
     <div class="frame glass"><video data-auto muted loop controls playsinline preload="none" poster="assets/web/scopevoice-poster-1200.webp" src="assets/scopevoice-demo.mp4" aria-label="ScopeVoice walkthrough"></video></div>
-    <div class="say glass"><h3>ScopeVoice</h3><p>Walk the loss and talk. It writes the estimate line items, room by room.</p><p class="with">Kotlin, Android, Grok. Walkthrough uses sample data.</p></div>
+    <div class="say glass"><h3>ScopeVoice</h3><p>Walk the loss and talk. It writes the estimate line items, room by room.</p><p class="with">Kotlin, Android, Grok. Walkthrough uses sample data.</p><button class="btn solid" id="try" type="button" hidden>Try a quick demo</button></div>
   </article>
   <article class="job plane" id="jobtracker" data-field="fire">
     <div class="frame glass"><video data-auto muted loop controls playsinline preload="none" poster="assets/web/job-tracker-still-1200.webp" src="assets/job-tracker-demo.mp4" aria-label="Job Tracker demo"></video></div>
@@ -90,22 +90,33 @@
 </div></section>
 </main>
 
-<footer class="band" id="contact" data-field="hero"><div class="wrap">
+<footer class="band" id="contact" data-field="hero"><div class="scrim"></div><div class="wrap">
   <h2>Get in touch</h2><p>I’m open to roles that put technical work alongside field and project teams in construction technology.</p>
   <a class="mail" href="mailto:ryanpeh139@gmail.com">ryanpeh139@gmail.com</a>
   <div class="go"><button class="btn solid" id="copy" type="button">Copy email</button><a class="btn glass" href="assets/Ryan-Pehrson-Resume.pdf" download>Download resume</a><a class="btn glass" href="https://www.linkedin.com/in/ryan-pehrson-828ab1197" rel="noopener">LinkedIn</a><a class="btn glass" href="https://github.com/ryanpeh139" rel="noopener">GitHub</a></div><span class="sr" role="status" id="said"></span>
 </div></footer>
 <div class="peek glass" aria-hidden="true"><img alt=""></div>
-<dialog class="game" id="game" aria-labelledby="game-h">
-  <div class="bar"><h2 id="game-h">Country Trail</h2><a href="https://country-trail.vercel.app" target="_blank" rel="noopener">Full page</a><button type="button" id="shut" aria-label="Close the game"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+<dialog class="pop scope" id="scope" aria-labelledby="scope-h">
+  <div class="bar"><h2 id="scope-h">ScopeVoice demo</h2><button type="button" class="shut" aria-label="Close the demo"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+  <div class="app">
+    <p class="job"><b>123 Example Ave</b><br>Sample client, water loss</p>
+    <div class="heard" aria-hidden="true"><span class="state"></span><p class="said"></p></div>
+    <p class="sr" role="status" id="news"></p>
+    <div class="sheet"></div>
+  </div>
+  <div class="talk"><p id="talk-h">Pick a room to talk through</p><div class="lines" role="group" aria-labelledby="talk-h"></div><p class="note">Scripted demo with sample data. The real app listens to your voice.</p></div>
+</dialog>
+<dialog class="pop game" id="game" aria-labelledby="game-h">
+  <div class="bar"><h2 id="game-h">Country Trail</h2><a href="https://country-trail.vercel.app" target="_blank" rel="noopener">Full page</a><button type="button" class="shut" aria-label="Close the game"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
   <div class="cab"><p role="status">Loading the game</p></div>
 </dialog>
 
-<!-- Open source, all MIT: anime.js (opening), Motion (springs and scroll), Two.js (color fields), Ola (glass lens). See assets/vendor/LICENSES.txt -->
+<!-- Open source, all MIT: anime.js (opening), Motion (springs and scroll), Two.js (color fields), Ola (lens movement), Glass HQ Liquid Glass (glass). See assets/vendor/LICENSES.txt -->
 <script src="assets/vendor/anime.umd.min.js"></script>
 <script src="assets/vendor/motion.js"></script>
 <script src="assets/vendor/two.min.js"></script>
 <script src="assets/vendor/ola.min.js"></script>
 <script src="assets/site.js"></script>
+<script src="assets/scope-demo.js"></script>
 </body>
 </html>
