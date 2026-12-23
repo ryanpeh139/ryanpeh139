@@ -28,7 +28,7 @@ Self-hosted office system for a restoration contractor: 11-stage job pipeline, s
 ▶ [Watch the 2-minute demo](https://ryanpeh139.github.io/ryanpeh139/job-tracker-demo.html) (placeholder data)
 
 **GutterFlow** · React, Supabase, Stripe · in field testing<br>
-Started as a tool I used while managing installs for a gutter company; now in field testing with two of them. Photograph a handwritten quote and it becomes a job, then dispatch, invoicing and payment links. A Trash, version history and a data check make sure no job is ever lost.
+Started as a tool I used while managing installs for a gutter company; now in field testing with two of them. Photograph a handwritten quote and it becomes a job, then dispatch, invoicing and payment links. A Trash, version history and a data check help keep jobs from getting lost.
 
 <img src="assets/gutterflow.jpg" width="720" alt="GutterFlow office dashboard">
 

@@ -32,7 +32,7 @@ function draw(fresh=[]){
   rooms.replaceChildren(...names.map(r=>{const n=has(r).length,b=make('button',{type:'button',onclick:()=>{room=r;draw();state.textContent=`Adding to ${r}`;show(r)}},r,n?make('span',{textContent:' '+n}):'');b.setAttribute('aria-pressed',r===room);return b}));
   rooms.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'});
   done.disabled=!items.length;
-  if(!items.length){list.replaceChildren(make('div',{className:'empty'},make('h3',{textContent:'Say what you see'}),make('p',{textContent:'“Kitchen, remove and replace 120 square feet of drywall”'}),make('p',{textContent:'“Master bedroom, carpet and pad, 15 by 20”'}),make('p',{className:'quiet',textContent:'Say a room name to switch rooms. Tap the mic and this demo does the talking.'})));return}
+  if(!items.length){list.replaceChildren(make('div',{className:'empty'},make('h3',{textContent:'Say what you see'}),make('p',{textContent:'“Kitchen, remove and replace 120 square feet of drywall”'}),make('p',{textContent:'“Master bedroom, carpet and pad, 15 by 20”'}),make('p',{className:'quiet',textContent:'Say a room name to switch rooms. In this demo, tap the mic to play a scripted line.'})));return}
   const kids=[];
   for(const r of [K,L]){const own=has(r);if(!own.length)continue;
     const h=make('h3',{},r+' ',make('span',{textContent:own.length}));h.dataset.room=r;kids.push(h);
