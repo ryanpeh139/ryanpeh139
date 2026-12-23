@@ -129,16 +129,24 @@ if(!calm&&window.anime&&window.Motion&&window.Ola){
     if(ball.x<s||ball.x>w-s){ball.x=fit(ball.x,s,w-s);ball.vx*=-.45}
     return ball};
 
+  // Pressing the bubble shows the site plan (site-plan.js). The label stays until it has been pressed once.
+  const egg=document.createElement('button');egg.id='egg';egg.type='button';egg.textContent='Press me';hero.append(egg);
+  const press=key=>{egg.classList.add('used');const r=lens.getBoundingClientRect();dispatchEvent(new CustomEvent('siteplan',{detail:{x:r.x+r.width/2,y:r.y+r.height/2,key}}))};
+  let close=false;const spot=()=>mouse?at:ball;
+  hero.addEventListener('pointerdown',e=>{const r=hero.getBoundingClientRect(),o=spot();close=Math.hypot(e.clientX-r.left-o.x,e.clientY-r.top-o.y)<lens.offsetWidth/2+(mouse?90:40)},{capture:true,passive:true});
+  hero.addEventListener('click',e=>{if(e.target===egg)return press(e.detail===0);if(close&&!e.target.closest('a,button')&&getSelection().isCollapsed)press()});
+  if(mouse)hero.addEventListener('pointerover',e=>egg.classList.toggle('shy',!!e.target.closest('a,.btn')));
+
   // ---- One clock for everything that keeps moving, only while it is on screen.
   let paused=false,seen=true,t=12,last=0,next=0,drawn=0,begun=0,count=0,flow=true;
   const tick=now=>{requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1e3);last=now;if(paused||!seen||pops.some(p=>p.open))return;
     t+=dt;
     // If this device can't keep up in the first few seconds, hold the ribbons still.
     if(flow&&count<90&&performance.now()>2600&&!document.hidden){begun||=now;if(++count===90&&(now-begun)/89>30)flow=false}
-    if(flow&&now-drawn>31){drawn=now;top?.draw(t)}
+    if(flow&&now-drawn>31&&!root.classList.contains('plan')){drawn=now;top?.draw(t)}
     if(now-held>2600&&now>next){next=now+900;const w=hero.clientWidth,wide=w>860;
       at.set({x:w*(wide?.78:.88)+Math.sin(t*.7)*w*(wide?.08:.03),y:(wide?innerHeight*.38:h1.offsetTop+h1.offsetHeight-54)+Math.cos(t*.9)*(wide?60:12)},2400)}
-    const s=lens.offsetWidth/2,o=mouse?at:float(dt,s);lens.style.transform=`translate(${o.x-s}px,${o.y-s}px)`};
+    const s=lens.offsetWidth/2,o=mouse?at:float(dt,s);lens.style.transform=`translate(${o.x-s}px,${o.y-s}px)`;egg.style.transform=`translate(${o.x}px,${mouse?o.y+s+10:o.y-s-38}px) translateX(${mouse?-50:-42}%)`};
   requestAnimationFrame(tick);
   const eye=new IntersectionObserver(e=>{const now=e[0].isIntersecting;if(now!==seen||!when)level(now);seen=now});eye.observe(hero);
   const b=$('#motion');b.hidden=false;bend(b,{edge:18,push:46,blur:3});
@@ -162,7 +170,7 @@ if(!calm&&window.anime&&window.Motion&&window.Ola){
       im.addEventListener('pointerleave',()=>{Motion.animate(k,{opacity:0},{duration:.18});off=setTimeout(()=>{on=false;k.style.visibility='hidden'},250)})}}
 
   // ---- Demos play silently while on screen.
-  if(!navigator.connection?.saveData){const film=new IntersectionObserver(es=>{for(const {target:v,isIntersecting:i} of es)i&&!paused?v.play().catch(()=>{}):v.pause()},{threshold:.55});$$('video[data-auto]').forEach(v=>film.observe(v))}
+  if(!navigator.connection?.saveData){const film=new IntersectionObserver(es=>{for(const {target:v,isIntersecting:i} of es)i&&!paused&&!root.classList.contains('plan')?v.play().catch(()=>{}):v.pause()},{threshold:.55});$$('video[data-auto]').forEach(v=>film.observe(v))}
 }
 root.classList.remove('hold');
 
@@ -177,11 +185,14 @@ async function upgrade(){
   const on=new Map(),add=el=>{try{
     on.set(el,glass(el,{radius:el.matches('.say,.peek')?parseFloat(getComputedStyle(el).borderTopLeftRadius)||24:'capsule',material:'clear',appearance:'dark',interactive:el.matches('.btn')}));el.classList.add('live')}catch(e){console.warn('Kept the lighter glass',e)}};
   panes.forEach(add);panes.added=add;
+  // The site plan has no glass, so the library rests while it is showing.
+  const drop=()=>{for(const [el,g] of on){g.remove();el.classList.remove('live')}on.clear()};let quit=false;
+  addEventListener('plandrawn',e=>{if(quit)return;if(e.detail){panes.added=null;drop()}else{panes.forEach(add);panes.added=add}});
   if(memo.get()==='keep')return;
   let last=0,sum=0,n=0,slow=0;
   const watch=now=>{const d=now-last;last=now;
-    if(d>0&&d<400&&!document.hidden){sum+=d;n++;if(sum>800){slow=sum/n>26?slow+1:0;sum=n=0;
-      if(slow===2){panes.added=null;for(const [el,g] of on){g.remove();el.classList.remove('live')}memo.set('light');return}}}
+    if(root.classList.contains('plan'))sum=n=slow=0;else if(d>0&&d<400&&!document.hidden){sum+=d;n++;if(sum>800){slow=sum/n>26?slow+1:0;sum=n=0;
+      if(slow===2){quit=true;panes.added=null;drop();memo.set('light');return}}}
     requestAnimationFrame(watch)};
   setTimeout(()=>requestAnimationFrame(t=>{last=t;requestAnimationFrame(watch)}),1200)}
 const start=()=>setTimeout(upgrade,calm?0:1800);
