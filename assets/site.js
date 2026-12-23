@@ -137,6 +137,13 @@ if(!calm&&window.anime&&window.Motion&&window.Ola){
   hero.addEventListener('click',e=>{if(e.target===egg)return press(e.detail===0);if(close&&!e.target.closest('a,button')&&getSelection().isCollapsed)press()});
   if(mouse)hero.addEventListener('pointerover',e=>egg.classList.toggle('shy',!!e.target.closest('a,.btn')));
 
+  // On a phone the bubble rests beside the headline, at the height where the lines leave the most room.
+  let gapAt=0,gapFor='';const gap=()=>{const key=h1.offsetWidth+' '+h1.offsetHeight;if(key===gapFor)return gapAt;gapFor=key;
+    const r=document.createRange();r.selectNodeContents(h1);const top=hero.getBoundingClientRect().top,line=parseFloat(getComputedStyle(h1).lineHeight)||40,n=Math.max(1,Math.round(h1.offsetHeight/line)),ends=Array(n).fill(0);
+    for(const c of r.getClientRects()){const i=Math.max(0,Math.min(n-1,Math.floor((c.top+c.height/2-h1.getBoundingClientRect().top)/line)));ends[i]=Math.max(ends[i],c.right)}
+    let best=1e9;for(let i=1;i<n;i++){const far=Math.max(ends[i-1],ends[i]);if(far<=best){best=far;gapAt=h1.getBoundingClientRect().top-top+i*line}}
+    return gapAt||=h1.offsetTop+h1.offsetHeight-54};
+
   // ---- One clock for everything that keeps moving, only while it is on screen.
   let paused=false,seen=true,t=12,last=0,next=0,drawn=0,begun=0,count=0,flow=true;
   const tick=now=>{requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1e3);last=now;if(paused||!seen||pops.some(p=>p.open))return;
@@ -145,8 +152,8 @@ if(!calm&&window.anime&&window.Motion&&window.Ola){
     if(flow&&count<90&&performance.now()>2600&&!document.hidden){begun||=now;if(++count===90&&(now-begun)/89>30)flow=false}
     if(flow&&now-drawn>31&&!root.classList.contains('plan')){drawn=now;top?.draw(t)}
     if(now-held>2600&&now>next){next=now+900;const w=hero.clientWidth,wide=w>860;
-      at.set({x:w*(wide?.78:.88)+Math.sin(t*.7)*w*(wide?.08:.03),y:(wide?innerHeight*.38:h1.offsetTop+h1.offsetHeight-54)+Math.cos(t*.9)*(wide?60:12)},2400)}
-    const s=lens.offsetWidth/2,o=mouse?at:float(dt,s);lens.style.transform=`translate(${o.x-s}px,${o.y-s}px)`;egg.style.transform=`translate(${o.x}px,${mouse?o.y+s+10:o.y-s-38}px) translateX(${mouse?-50:-42}%)`};
+      at.set({x:w*(wide?.78:.88)+Math.sin(t*.7)*w*(wide?.08:.03),y:(wide?innerHeight*.38:gap())+Math.cos(t*.9)*(wide?60:12)},2400)}
+    const s=lens.offsetWidth/2,o=mouse?at:float(dt,s);lens.style.transform=`translate(${o.x-s}px,${o.y-s}px)`;egg.style.transform=`translate(${o.x}px,${mouse?o.y+s+10:o.y}px) translate(-50%,${mouse?0:-50}%)`};
   requestAnimationFrame(tick);
   const eye=new IntersectionObserver(e=>{const now=e[0].isIntersecting;if(now!==seen||!when)level(now);seen=now});eye.observe(hero);
   const b=$('#motion');b.hidden=false;bend(b,{edge:18,push:46,blur:3});

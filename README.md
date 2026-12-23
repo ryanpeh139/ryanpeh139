@@ -14,11 +14,11 @@ Most of these projects are still in development, and most of the repositories ar
 **ScopeVoice** · Kotlin, Android, AI API integration<br>
 An estimator walks the loss and talks. Speech becomes estimate line items, filed by room, with rules that keep mitigation and rebuild scopes apart.
 
-<a href="https://ryanpeh139.github.io/ryanpeh139/scopevoice-demo.html"><img src="assets/scopevoice-demo.gif" width="720" alt="ScopeVoice walkthrough: dictating a kitchen and line items appearing by room"></a>
+<a href="https://ryanpeh139.github.io/ryanpeh139/scopevoice-demo.html"><img src="assets/scopevoice-demo.gif" width="720" alt="ScopeVoice walkthrough: dictating a kitchen, checking photo suggestions, filling in a size from the sketch, AI review and dark mode"></a>
 
-▶ [Watch the 84-second walkthrough](https://ryanpeh139.github.io/ryanpeh139/scopevoice-demo.html) (animated, sample data) · real app screens below
+▶ [Watch the 76-second walkthrough](https://ryanpeh139.github.io/ryanpeh139/scopevoice-demo.html) (the app’s own screens, sample job, scripted AI answers)
 
-<img src="assets/scopevoice.jpg" width="720" alt="ScopeVoice: job list, job sheet with photos, and dictated line items by room">
+<img src="assets/scopevoice.jpg" width="720" alt="ScopeVoice: dictated line items, suggestions from a photo grouped by place in the room, and the job in dark mode">
 
 **Job Tracker** · C#, ASP.NET Core, SQLite<br>
 Self-hosted office system for a restoration contractor: 11-stage job pipeline, sub bids, purchase orders, cost schedules and a rebuild burn sheet that fills itself. AI drafts need a person's approval before anything is saved.
