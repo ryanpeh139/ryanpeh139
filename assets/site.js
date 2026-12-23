@@ -114,6 +114,21 @@ if(!calm&&window.anime&&window.Motion&&window.Ola){
   const at=Ola({x:hero.clientWidth*.7,y:hero.clientHeight*.2},700);let held=-1e4;
   if(mouse)hero.addEventListener('pointermove',e=>{const r=hero.getBoundingClientRect();held=performance.now();at.set({x:e.clientX-r.left,y:e.clientY-r.top},420)});
 
+  // On a touch screen it behaves like the bubble in a level: tilt the phone and it rises to the high side, or touch and it comes over.
+  // Whatever angle the phone is held at counts as level, and that adjusts slowly, so the bubble always settles back home.
+  const tilt={x:0,y:0},ball={x:at.x,y:at.y,vx:0,vy:0};let flat=null,when=0;
+  const lean=e=>{if(e.beta==null||e.gamma==null)return;const d=Math.PI/180,gx=Math.cos(e.beta*d)*Math.sin(e.gamma*d),gy=Math.sin(e.beta*d),a=(screen.orientation?.angle||0)*d,
+      x=gx*Math.cos(a)+gy*Math.sin(a),y=gy*Math.cos(a)-gx*Math.sin(a),now=performance.now(),k=1-Math.exp(-Math.min(1e3,now-when)/6e3);when=now;
+    flat??={x,y};flat.x+=(x-flat.x)*k;flat.y+=(y-flat.y)*k;tilt.x=flat.x-x;tilt.y=flat.y-y};
+  const level=on=>{if(mouse)return;flat=null;tilt.x=tilt.y=0;removeEventListener('deviceorientation',lean);if(on)addEventListener('deviceorientation',lean)};
+  if(!mouse)for(const n of ['pointerdown','pointermove'])hero.addEventListener(n,e=>{const r=hero.getBoundingClientRect();held=performance.now();at.set({x:e.clientX-r.left,y:e.clientY-r.top},260)},{passive:true});
+  screen.orientation?.addEventListener?.('change',()=>flat=null);
+  const float=(dt,s)=>{const w=hero.clientWidth,foot=Math.min(hero.clientHeight,scrollY+innerHeight)-s-8,fit=(v,a,b)=>Math.max(a,Math.min(b,v)),
+      go={x:fit(at.x+tilt.x*w*2.2,s+6,w-s-6),y:fit(at.y+tilt.y*innerHeight*1.5,s+78,Math.max(s+78,foot))};
+    for(const [p,v] of [['x','vx'],['y','vy']]){ball[v]+=((go[p]-ball[p])*30-ball[v]*5.5)*dt;ball[p]+=ball[v]*dt}
+    if(ball.x<s||ball.x>w-s){ball.x=fit(ball.x,s,w-s);ball.vx*=-.45}
+    return ball};
+
   // ---- One clock for everything that keeps moving, only while it is on screen.
   let paused=false,seen=true,t=12,last=0,next=0,drawn=0,begun=0,count=0,flow=true;
   const tick=now=>{requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1e3);last=now;if(paused||!seen||pops.some(p=>p.open))return;
@@ -123,9 +138,9 @@ if(!calm&&window.anime&&window.Motion&&window.Ola){
     if(flow&&now-drawn>31){drawn=now;top?.draw(t)}
     if(now-held>2600&&now>next){next=now+900;const w=hero.clientWidth,wide=w>860;
       at.set({x:w*(wide?.78:.88)+Math.sin(t*.7)*w*(wide?.08:.03),y:(wide?innerHeight*.38:h1.offsetTop+h1.offsetHeight-54)+Math.cos(t*.9)*(wide?60:12)},2400)}
-    const s=lens.offsetWidth/2;lens.style.transform=`translate(${at.x-s}px,${at.y-s}px)`};
+    const s=lens.offsetWidth/2,o=mouse?at:float(dt,s);lens.style.transform=`translate(${o.x-s}px,${o.y-s}px)`};
   requestAnimationFrame(tick);
-  const eye=new IntersectionObserver(e=>seen=e[0].isIntersecting);eye.observe(hero);
+  const eye=new IntersectionObserver(e=>{const now=e[0].isIntersecting;if(now!==seen||!when)level(now);seen=now});eye.observe(hero);
   const b=$('#motion');b.hidden=false;bend(b,{edge:18,push:46,blur:3});
   b.addEventListener('click',()=>{paused=!paused;b.classList.toggle('off',paused);b.title=paused?'Play motion':'Pause motion';b.setAttribute('aria-label',b.title);if(paused)$$('video[data-auto]').forEach(v=>v.pause())});
 
