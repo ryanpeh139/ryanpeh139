@@ -48,11 +48,6 @@ Windows app that moves installed programs, Steam/Epic games and user data to ano
 
 <sub>Drawing of the Games tab mid-move, made from the app's own layout, wording and colors. Not a screenshot.</sub>
 
-**GatLab3D** · Rust, Tauri<br>
-A 3D-printing slicer for functional parts like mounts, brackets and rail adapters, tuned for the Bambu Lab X2D. It generates a part from a few parameters, checks it will print, slices it and sends it to the printer over the network. Optional AI suggests print settings, watches the printer's camera for failed prints, and lets Claude Code review a print job before it starts.
-
-<img src="assets/gatlab3d.jpg" width="720" alt="GatLab3D desktop app generating a 5-slot rail section with design checks">
-
 **R50 → Infinite Tees** · PowerShell, Python, MediaPipe<br>
 Connects a Garmin Approach R50 launch monitor to the Infinite Tees golf sim from one desktop icon, then adds a spoken AI coach. It knows the club, each player's usual numbers and, through a face-on webcam with pose tracking, what their swing did differently on a bad shot.
 
