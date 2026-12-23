@@ -151,6 +151,9 @@ if(!calm&&window.anime&&window.Motion&&window.Ola){
 }
 root.classList.remove('hold');
 
+// Beacon stays dark until it is on screen, then its light crosses once and finds the words
+if(!calm){const t=$('#beacon');t.classList.add('dark');const w=new IntersectionObserver(e=>{if(e[0].isIntersecting){w.disconnect();t.classList.replace('dark','pass')}},{threshold:.45});w.observe(t)}
+
 // ---- Glass HQ draws the glass once the page has loaded. If the device can't keep up, the lighter glass above comes back.
 const memo={get(){try{return sessionStorage.getItem('glass')}catch{}},set(v){try{sessionStorage.setItem('glass',v)}catch{}}};
 async function upgrade(){
