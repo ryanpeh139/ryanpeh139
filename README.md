@@ -11,7 +11,7 @@ Most of my repositories are private because working businesses use them. Below i
 
 ### Built for the job site
 
-**ScopeVoice** · Kotlin, Android, Grok<br>
+**ScopeVoice** · Kotlin, Android, AI API integration<br>
 An estimator walks the loss and talks. Speech becomes estimate line items, filed by room, with rules that keep mitigation and rebuild scopes apart.
 
 <a href="https://ryanpeh139.github.io/ryanpeh139/scopevoice-demo.html"><img src="assets/scopevoice-demo.gif" width="720" alt="ScopeVoice walkthrough: dictating a kitchen and line items appearing by room"></a>
