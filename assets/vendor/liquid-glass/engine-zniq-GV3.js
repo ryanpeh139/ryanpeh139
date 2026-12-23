@@ -291,8 +291,8 @@ var se = 0, ce = () => ++se, le = (e) => e instanceof HTMLVideoElement ? e.curre
 	}
 	send() {
 		for (let [e, t] of this.#n) {
-			if (!t.fresh) continue;
-			t.fresh = e instanceof HTMLCanvasElement;
+			if (!t.fresh || e.stamp !== void 0 && e.stamp === t.stamp) continue; // Changed for this site: a canvas with a stamp is only sent again once the stamp changes
+			t.stamp = e.stamp, t.fresh = e instanceof HTMLCanvasElement;
 			let { width: n, height: r } = tt(e);
 			if (n !== 0 && r !== 0) try {
 				this.#e.setImage(t.id, e, n, r);

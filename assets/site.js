@@ -6,12 +6,20 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,mouse=matchMedi
 const bends=!!navigator.userAgentData?.brands.some(b=>b.brand==='Chromium');
 const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');
 svg.setAttribute('width',0);svg.setAttribute('height',0);svg.setAttribute('aria-hidden','true');svg.style.position='absolute';document.body.append(svg);
-let ids=0;const panes=[];
+// Finishing touches wait until the opening is on screen.
+const later=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:400}):setTimeout(f,60);
+let ids=0;const panes=[],movers=new Set();
+const waiting=new Map(),nearby=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){nearby.unobserve(e.target);const go=waiting.get(e.target);waiting.delete(e.target);go?.forEach(f=>f())}},{rootMargin:'600px 0px'});
+const soon=(el,f)=>{waiting.has(el)?waiting.get(el).push(f):waiting.set(el,[f]);nearby.observe(el)};
+// Things that only slide about. The glass library then follows them without studying the page again.
+const slides=el=>{movers.add(el);movers.added?.(el)};
 // Red and green say how far each pixel is pushed: nothing in the middle, strongly at the rim.
 function rim(w,h,r,edge){
   const s=Math.min(1,420/Math.max(w,h)),W=Math.max(2,Math.round(w*s)),H=Math.max(2,Math.round(h*s)),c=document.createElement('canvas');c.width=W;c.height=H;
   const g=c.getContext('2d'),d=g.createImageData(W,H),hw=w/2,hh=h/2;r=Math.min(r,hw,hh);
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  new Uint32Array(d.data.buffer).fill(0xff808080);
+  const deep=Math.ceil(Math.max(edge,r)*s)+1;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(x===deep&&y>=deep&&y<H-deep)x=Math.max(x,W-deep);
     const px=(x+.5)/s-hw,py=(y+.5)/s-hh,qx=Math.abs(px)-hw+r,qy=Math.abs(py)-hh+r,l=Math.hypot(Math.max(qx,0),Math.max(qy,0)),gap=r-l-Math.min(Math.max(qx,qy),0);
     let nx=0,ny=0;if(l>0){nx=Math.max(qx,0)/l;ny=Math.max(qy,0)/l}else if(qx>qy)nx=1;else ny=1;
     const k=Math.max(0,1-Math.max(gap,0)/edge),f=k*k*k,i=(y*W+x)*4;
@@ -22,12 +30,14 @@ function bend(el,{edge=26,push=60,blur=6,fringe=false}={}){
   const f=document.createElementNS(NS,'filter');f.id='g'+ids++;svg.append(f);
   for(const [k,v] of Object.entries({x:0,y:0,width:1,height:1,'color-interpolation-filters':'sRGB'}))f.setAttribute(k,v);
   const shift=(s,r)=>`<feDisplacementMap in="SourceGraphic" in2="m" scale="${s}" xChannelSelector="R" yChannelSelector="G" result="${r}"/>`,only=(a,m,b)=>`<feColorMatrix in="${a}" values="${m}" result="${b}"/>`;
-  const make=()=>{const w=el.offsetWidth,h=el.offsetHeight;if(!w||!h)return;
+  let size='';const make=()=>{const w=el.offsetWidth,h=el.offsetHeight;if(!w||!h||size===w+' '+h)return;size=w+' '+h;
     f.innerHTML=`<feImage href="${rim(w,h,parseFloat(getComputedStyle(el).borderTopLeftRadius)||0,edge)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/>`+(fringe
       ?shift(push,'a')+only('a','1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0','r')+shift(push*.97,'b')+only('b','0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0','g')+shift(push*.94,'c')+only('c','0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0','u')+'<feBlend in="r" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="u" mode="screen"/>'
       :shift(push,'a'))};
-  make();el.style.setProperty('--bend',(blur?`blur(${blur}px) `:'')+`url(#${f.id})`);
-  let n;const ro=new ResizeObserver(()=>{clearTimeout(n);n=setTimeout(make,120)});ro.observe(el)}
+  // Panels further down wait until they are about to scroll in.
+  const begin=()=>{make();el.style.setProperty('--bend',(blur?`blur(${blur}px) `:'')+`url(#${f.id})`);
+    let n;const ro=new ResizeObserver(()=>{clearTimeout(n);n=setTimeout(make,120)});ro.observe(el)};
+  if(el.matches('.say'))soon(el,begin);else begin()}
 
 // ---- Color fields, drawn with Two.js: water, fire and storm.
 const inks={
@@ -48,7 +58,7 @@ function field(el,name){
       const c=(u-.5)*T*3.1,th=T*(.5+.16*Math.sin(i*2.1)),v=p.vertices;
       for(let k=0;k<N;k++){const s=k/(N-1),x=(s-.5)*L,y=c+T*.42*Math.sin(s*5+i*1.35+t*.32)+T*.2*Math.sin(s*9-i+t*.21),m=th*(.75+.45*Math.sin(s*4+i*2+t*.27));v[k].set(x,y-m);v[N*2-1-k].set(x,y+m)}
       lg.left.set(0,c-th*1.2);lg.right.set(0,c+th*1.5)}
-    two.update()};
+    two.update();const c=two.renderer.domElement;c.stamp=(c.stamp||0)+1};
   let t=name.length*3;
   // Off the opening, the drawing is swapped for a picture of itself, which costs nothing to keep under glass.
   let slide,img,url;if(tall>1){slide=document.createElement('div');slide.className='slide';box.append(slide);slide.append(two.renderer.domElement)}
@@ -65,12 +75,12 @@ if(window.Two){
   const paint=e=>{try{return field(e,e.dataset.field)}catch(x){console.warn('Color field fell back to CSS',x)}};
   top=paint($('.open'));
   const near=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){near.unobserve(e.target);const f=paint(e.target);
-    if(f&&!calm&&window.Motion)Motion.scroll(Motion.animate(f.slide,{y:['-9%','9%']},{ease:'linear'}),{target:f.el,offset:['start end','end start']})}},{rootMargin:'700px 0px'});
-  $$('[data-field]:not(.open)').forEach(e=>near.observe(e))}
+    if(f&&!calm&&window.Motion){slides(f.slide);Motion.scroll(Motion.animate(f.slide,{y:['-9%','9%']},{ease:'linear'}),{target:f.el,offset:['start end','end start']})}}},{rootMargin:'700px 0px'});
+  later(()=>$$('[data-field]:not(.open)').forEach(e=>near.observe(e)))}
 
-$$('.say').forEach(e=>bend(e,{edge:22,push:64,blur:4}));
-$$('.btn.glass').forEach(e=>bend(e,{edge:18,push:46,blur:3}));
-bend($('.dock'),{edge:18,push:50,blur:6});
+later(()=>{$$('.say').forEach(e=>bend(e,{edge:22,push:64,blur:4}));
+  $$('.btn.glass:not(#motion,#plan)').forEach(e=>bend(e,{edge:18,push:46,blur:3}));
+  bend($('.dock'),{edge:18,push:50,blur:6})});
 
 // ---- Navigation: a glass pill springs to the section you are in.
 const links=$$('.dock nav a'),pill=$('.pill'),lively=!calm&&window.Motion;let here;
@@ -102,11 +112,11 @@ if(!calm&&window.anime&&window.Motion&&window.Ola){
   const {createTimeline,stagger,splitText}=anime,h1=$('h1');
   // A slow connection has already shown the page by now, so leave it alone.
   if(root.classList.contains('hold')){const split=splitText(h1,{words:{wrap:'clip'}}),words=split.words;
-  createTimeline({defaults:{ease:'outQuint',duration:1200},onComplete:()=>split.revert()})
-    .add(words,{translateY:['105%','0%'],delay:stagger(45)},0)
-    .add('.lead',{translateY:[24,0],opacity:[0,1]},380)
-    .add('.desk',{translateY:[120,0],duration:1500},260)
-    .add('.phonebox',{translateY:[260,0],duration:1700},420)}
+  createTimeline({defaults:{ease:'outQuint',duration:950},onComplete:()=>split.revert()})
+    .add(words,{translateY:['105%','0%'],delay:stagger(35)},0)
+    .add('.lead',{translateY:[24,0],opacity:[0,1]},260)
+    .add('.desk',{translateY:[120,0],duration:1150},180)
+    .add('.phonebox',{translateY:[260,0],duration:1300},280)}
   root.classList.remove('hold');
 
   // ---- Glass lens: Ola eases it after the pointer; left alone, it drifts.
@@ -130,7 +140,7 @@ if(!calm&&window.anime&&window.Motion&&window.Ola){
     return ball};
 
   // Pressing the bubble shows the site plan (site-plan.js). The label stays until it has been pressed once.
-  const egg=document.createElement('button');egg.id='egg';egg.type='button';egg.textContent='Press me';hero.append(egg);
+  const egg=document.createElement('button');egg.id='egg';egg.type='button';egg.textContent='Press me';hero.append(egg);slides(egg);slides(lens);
   const press=key=>{egg.classList.add('used');const r=lens.getBoundingClientRect();dispatchEvent(new CustomEvent('siteplan',{detail:{x:r.x+r.width/2,y:r.y+r.height/2,key}}))};
   let close=false;const spot=()=>mouse?at:ball;
   hero.addEventListener('pointerdown',e=>{const r=hero.getBoundingClientRect(),o=spot();close=Math.hypot(e.clientX-r.left-o.x,e.clientY-r.top-o.y)<lens.offsetWidth/2+(mouse?90:40)},{capture:true,passive:true});
@@ -160,7 +170,7 @@ if(!calm&&window.anime&&window.Motion&&window.Ola){
   b.addEventListener('click',()=>{paused=!paused;b.classList.toggle('off',paused);b.title=paused?'Play motion':'Pause motion';b.setAttribute('aria-label',b.title);if(paused)$$('video[data-auto]').forEach(v=>v.pause())});
 
   // ---- Scrolling, with Motion: the glass lifts into place.
-  Motion.scroll(Motion.animate('.phone',{y:[0,-56]},{ease:'linear'}),{target:$('.stage'),offset:['start start','end start']});
+  slides($('.phone'));Motion.scroll(Motion.animate('.phone',{y:[0,-56]},{ease:'linear'}),{target:$('.stage'),offset:['start start','end start']});
   for(const p of $$('.plane'))Motion.inView(p,()=>{if(paused)return;
     Motion.animate(p.querySelector('.frame'),{y:[60,0]},{type:'spring',stiffness:90,damping:18});
     Motion.animate(p.querySelector('.say'),{y:[90,0]},{type:'spring',stiffness:80,damping:16,delay:.08})},{amount:.12});
@@ -186,20 +196,28 @@ if(!calm){const t=$('#beacon');t.classList.add('dark');const w=new IntersectionO
 
 // ---- Glass HQ draws the glass once the page has loaded. If the device can't keep up, the lighter glass above comes back.
 const memo={get(){try{return sessionStorage.getItem('glass')}catch{}},set(v){try{sessionStorage.setItem('glass',v)}catch{}}};
+let moved=-1e4,quit=false,resting=false;addEventListener('scroll',()=>moved=performance.now(),{passive:true});
 async function upgrade(){
   if(memo.get()==='light'||navigator.connection?.saveData||matchMedia('(prefers-reduced-transparency:reduce)').matches)return;
-  let glass;try{({glass}=await import('./vendor/liquid-glass/index.js'))}catch{return}
-  const on=new Map(),add=el=>{try{
+  // Without a real graphics card the first draw freezes the page, so those computers keep the lighter glass.
+  if(memo.get()!=='keep'){const c=document.createElement('canvas').getContext('webgl2',{failIfMajorPerformanceCaveat:true});const card=c&&c.getParameter(c.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL||c.RENDERER);
+    if(!c||/swiftshader|llvmpipe|software|basic render/i.test(card))return memo.set('light');c.getExtension('WEBGL_lose_context')?.loseContext()}
+  let glass,engine;try{[{glass},{t:engine}]=await Promise.all([import('./vendor/liquid-glass/index.js'),import('./vendor/liquid-glass/engine-zniq-GV3.js')])}catch{return}
+  // The first draw takes a moment, so it waits for a pause in the scrolling.
+  while(performance.now()-moved<350)await new Promise(r=>setTimeout(r,120));
+  if(window.requestIdleCallback)await new Promise(r=>requestIdleCallback(r,{timeout:1500}));
+  const on=new Map(),put=el=>{if(quit||resting||on.has(el))return;try{
     on.set(el,glass(el,{radius:el.matches('.say,.peek')?parseFloat(getComputedStyle(el).borderTopLeftRadius)||24:'capsule',material:'clear',appearance:'dark',interactive:el.matches('.btn')}));el.classList.add('live')}catch(e){console.warn('Kept the lighter glass',e)}};
-  panes.forEach(add);panes.added=add;
+  const add=el=>el.matches('.say')?soon(el,()=>put(el)):put(el),free=new Map(),follow=el=>{if(!quit&&!resting&&!free.has(el))free.set(el,engine().drive(el))};
+  const all=()=>{panes.forEach(add);movers.forEach(follow)};movers.added=follow;panes.added=add;
   // The site plan has no glass, so the library rests while it is showing.
-  const drop=()=>{for(const [el,g] of on){g.remove();el.classList.remove('live')}on.clear()};let quit=false;
-  addEventListener('plandrawn',e=>{if(quit)return;if(e.detail){panes.added=null;drop()}else{panes.forEach(add);panes.added=add}});
+  const drop=()=>{for(const [el,g] of on){g.remove();el.classList.remove('live')}on.clear();free.forEach(f=>f());free.clear()};all();
+  addEventListener('plandrawn',e=>{if(quit)return;resting=e.detail;if(resting)drop();else all()});
   if(memo.get()==='keep')return;
   let last=0,sum=0,n=0,slow=0;
   const watch=now=>{const d=now-last;last=now;
     if(root.classList.contains('plan'))sum=n=slow=0;else if(d>0&&d<400&&!document.hidden){sum+=d;n++;if(sum>800){slow=sum/n>26?slow+1:0;sum=n=0;
-      if(slow===2){quit=true;panes.added=null;drop();memo.set('light');return}}}
+      if(slow===2){quit=true;drop();memo.set('light');return}}}
     requestAnimationFrame(watch)};
   setTimeout(()=>requestAnimationFrame(t=>{last=t;requestAnimationFrame(watch)}),1200)}
 const start=()=>setTimeout(upgrade,calm?0:1800);
